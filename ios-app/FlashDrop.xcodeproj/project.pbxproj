@@ -1,0 +1,288 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		FD0100000000000000000001 /* FlashDropApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0200000000000000000001 /* FlashDropApp.swift */; };
+		FD0100000000000000000002 /* DiscoveredPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0200000000000000000002 /* DiscoveredPC.swift */; };
+		FD0100000000000000000003 /* TransferItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0200000000000000000003 /* TransferItem.swift */; };
+		FD0100000000000000000004 /* DiscoveryManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0200000000000000000004 /* DiscoveryManager.swift */; };
+		FD0100000000000000000005 /* FlashStreamClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0200000000000000000005 /* FlashStreamClient.swift */; };
+		FD0100000000000000000006 /* QRCodeScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0200000000000000000006 /* QRCodeScanner.swift */; };
+		FD0100000000000000000007 /* TransferCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0200000000000000000007 /* TransferCoordinator.swift */; };
+		FD0100000000000000000008 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0200000000000000000008 /* ContentView.swift */; };
+		FD0100000000000000000009 /* DocumentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0200000000000000000009 /* DocumentPicker.swift */; };
+		FD010000000000000000000A /* PhotoPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD020000000000000000000A /* PhotoPicker.swift */; };
+		FD010000000000000000000B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FD020000000000000000000B /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		FD0200000000000000000000 /* FlashDrop.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FlashDrop.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FD0200000000000000000001 /* FlashDropApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlashDropApp.swift; sourceTree = "<group>"; };
+		FD0200000000000000000002 /* DiscoveredPC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoveredPC.swift; sourceTree = "<group>"; };
+		FD0200000000000000000003 /* TransferItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferItem.swift; sourceTree = "<group>"; };
+		FD0200000000000000000004 /* DiscoveryManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoveryManager.swift; sourceTree = "<group>"; };
+		FD0200000000000000000005 /* FlashStreamClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlashStreamClient.swift; sourceTree = "<group>"; };
+		FD0200000000000000000006 /* QRCodeScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRCodeScanner.swift; sourceTree = "<group>"; };
+		FD0200000000000000000007 /* TransferCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferCoordinator.swift; sourceTree = "<group>"; };
+		FD0200000000000000000008 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		FD0200000000000000000009 /* DocumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPicker.swift; sourceTree = "<group>"; };
+		FD020000000000000000000A /* PhotoPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoPicker.swift; sourceTree = "<group>"; };
+		FD020000000000000000000B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		FD020000000000000000000C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		FD0300000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		FD0400000000000000000000 = {
+			isa = PBXGroup;
+			children = (
+				FD0400000000000000000001 /* FlashDrop */,
+				FD0400000000000000000006 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FD0400000000000000000001 /* FlashDrop */ = {
+			isa = PBXGroup;
+			children = (
+				FD0200000000000000000001 /* FlashDropApp.swift */,
+				FD0400000000000000000002 /* Models */,
+				FD0400000000000000000003 /* Network */,
+				FD0400000000000000000004 /* Services */,
+				FD0400000000000000000005 /* Views */,
+				FD020000000000000000000B /* Assets.xcassets */,
+				FD020000000000000000000C /* Info.plist */,
+			);
+			path = FlashDrop;
+			sourceTree = "<group>";
+		};
+		FD0400000000000000000002 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				FD0200000000000000000002 /* DiscoveredPC.swift */,
+				FD0200000000000000000003 /* TransferItem.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		FD0400000000000000000003 /* Network */ = {
+			isa = PBXGroup;
+			children = (
+				FD0200000000000000000004 /* DiscoveryManager.swift */,
+				FD0200000000000000000005 /* FlashStreamClient.swift */,
+				FD0200000000000000000006 /* QRCodeScanner.swift */,
+			);
+			path = Network;
+			sourceTree = "<group>";
+		};
+		FD0400000000000000000004 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				FD0200000000000000000007 /* TransferCoordinator.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		FD0400000000000000000005 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				FD0200000000000000000008 /* ContentView.swift */,
+				FD0200000000000000000009 /* DocumentPicker.swift */,
+				FD020000000000000000000A /* PhotoPicker.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		FD0400000000000000000006 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FD0200000000000000000000 /* FlashDrop.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		FD0500000000000000000001 /* FlashDrop */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FD0800000000000000000002 /* Build configuration list for PBXNativeTarget "FlashDrop" */;
+			buildPhases = (
+				FD0600000000000000000001 /* Sources */,
+				FD0300000000000000000001 /* Frameworks */,
+				FD0700000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FlashDrop;
+			productName = FlashDrop;
+			productReference = FD0200000000000000000000 /* FlashDrop.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		FD0900000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+			};
+			buildConfigurationList = FD0800000000000000000001 /* Build configuration list for PBXProject "FlashDrop" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = FD0400000000000000000000;
+			productRefGroup = FD0400000000000000000006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FD0500000000000000000001 /* FlashDrop */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		FD0700000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FD010000000000000000000B /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		FD0600000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FD0100000000000000000001 /* FlashDropApp.swift in Sources */,
+				FD0100000000000000000002 /* DiscoveredPC.swift in Sources */,
+				FD0100000000000000000003 /* TransferItem.swift in Sources */,
+				FD0100000000000000000004 /* DiscoveryManager.swift in Sources */,
+				FD0100000000000000000005 /* FlashStreamClient.swift in Sources */,
+				FD0100000000000000000006 /* QRCodeScanner.swift in Sources */,
+				FD0100000000000000000007 /* TransferCoordinator.swift in Sources */,
+				FD0100000000000000000008 /* ContentView.swift in Sources */,
+				FD0100000000000000000009 /* DocumentPicker.swift in Sources */,
+				FD010000000000000000000A /* PhotoPicker.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		FD0A00000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FD0A00000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		FD0A00000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FlashDrop/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.flashdrop.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		FD0A00000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FlashDrop/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.flashdrop.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		FD0800000000000000000001 /* Build configuration list for PBXProject "FlashDrop" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FD0A00000000000000000001 /* Debug */,
+				FD0A00000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FD0800000000000000000002 /* Build configuration list for PBXNativeTarget "FlashDrop" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FD0A00000000000000000003 /* Debug */,
+				FD0A00000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = FD0900000000000000000001 /* Project object */;
+}

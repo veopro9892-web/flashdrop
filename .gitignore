@@ -1,0 +1,6 @@
+pc-receiver/target/
+ios-app/build/
+ios-app/Payload/
+ios-app/*.ipa
+.DS_Store
+Thumbs.db

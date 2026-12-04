@@ -1,0 +1,52 @@
+name: Build Unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'ios-app/**'
+      - '.github/workflows/build-ipa.yml'
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Using Xcode: $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
+      - name: Build unsigned Release app
+        working-directory: ios-app
+        run: |
+          xcodebuild clean build \
+            -project FlashDrop.xcodeproj \
+            -scheme FlashDrop \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package FlashDrop.ipa for Sideloadly / AltStore / SideStore
+        working-directory: ios-app
+        run: |
+          rm -rf Payload FlashDrop.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/FlashDrop.app Payload/FlashDrop.app
+          zip -qry FlashDrop.ipa Payload
+          ls -lh FlashDrop.ipa
+
+      - name: Upload FlashDrop.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlashDrop-unsigned-ipa
+          path: ios-app/FlashDrop.ipa
+          retention-days: 30

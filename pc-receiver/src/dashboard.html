@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#090d16" />
+  <title>FlashDrop</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #111827;
+      --card-2: #161f33;
+      --border: #243049;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22d3ee;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #13223f 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 40px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 16px 20px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .bolt {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      display: grid; place-items: center; font-size: 20px; font-weight: 800; color: #08101e;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.25);
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px;
+      border-radius: 999px; background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.35); color: var(--green); font-size: 13px; font-weight: 600;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .grid { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 16px; }
+    @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #cbd5e1; display: flex; justify-content: space-between; align-items: center; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .stat .k { color: var(--muted); font-size: 12px; }
+    .stat .v { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .upload-box {
+      border: 2px dashed rgba(56, 189, 248, 0.45); border-radius: 14px;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.08), rgba(99, 102, 241, 0.04));
+      padding: 24px 16px; text-align: center; transition: border-color .15s, background .15s;
+    }
+    .upload-box.drag { border-color: var(--accent-2); background: rgba(56, 189, 248, 0.14); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
+    button, .btn {
+      appearance: none; border: 0; border-radius: 12px; padding: 12px 18px;
+      font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      transition: transform .08s ease, opacity .15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #3b82f6); color: #06101f; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+    .qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+    .qr-frame { background: #fff; padding: 10px; border-radius: 14px; display: inline-flex; }
+    .addr-list { width: 100%; display: grid; gap: 6px; margin-top: 4px; }
+    .addr {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; word-break: break-all; color: #bae6fd;
+    }
+    .folder-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    .folder-input {
+      flex: 1; min-width: 180px; background: var(--card-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 9px 12px; font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .list { display: grid; gap: 8px; }
+    .item {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 14px; display: grid; gap: 6px;
+    }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .item-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item-meta { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 6px; border-radius: 999px; background: #0b1220; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); width: 0%; transition: width .1s linear; }
+    .empty { color: var(--muted); font-size: 13px; padding: 14px 0; text-align: center; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="bolt">⚡</div>
+        <div>
+          <h1>FlashDrop <span id="pcName" style="color:var(--accent);font-weight:600"></span></h1>
+          <div class="sub">Local Wi-Fi direct binary transfer &bull; Zero cloud detour</div>
+        </div>
+      </div>
+      <div class="pill"><span class="dot"></span> <span id="statusText">Ready on Wi-Fi</span></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">Live Speed</div><div class="v" id="liveSpeed">0.0 MB/s</div></div>
+      <div class="stat"><div class="k">Peak Speed</div><div class="v" id="peakSpeed">0.0 MB/s</div></div>
+      <div class="stat"><div class="k">Files Received</div><div class="v" id="filesCount">0</div></div>
+      <div class="stat"><div class="k">Total Data</div><div class="v" id="totalBytes">0 B</div></div>
+    </div>
+
+    <div class="grid">
+      <div style="display:grid; gap:16px;">
+        <div class="card">
+          <h2>Send Files to PC <span style="font-size:12px;color:var(--muted);font-weight:400;">Photos, Videos, PDFs, Any File</span></h2>
+          <div class="upload-box" id="dropZone">
+            <div style="font-size:15px;font-weight:600;">Pick files from iPhone or drop them here</div>
+            <div style="font-size:13px;color:var(--muted);margin-top:4px;">Streams raw binary directly over Wi-Fi (parallel lanes, no compression)</div>
+            <div class="btn-row">
+              <button class="btn-primary" id="pickAnyBtn" type="button">Select Photos, Videos or Files</button>
+            </div>
+            <input id="fileInput" type="file" multiple class="hidden" />
+          </div>
+          <div id="clientQueue" class="list" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card hidden" id="pcSendCard">
+          <h2>Send from PC to iPhone <span style="font-size:12px;color:var(--muted);font-weight:400;">Two-Way Share</span></h2>
+          <div class="upload-box" id="pcDropZone" style="border-color:rgba(52,211,153,0.45);background:linear-gradient(180deg,rgba(52,211,153,0.08),rgba(56,189,248,0.04));">
+            <div style="font-size:15px;font-weight:600;">Drop files here to send to your iPhone</div>
+            <div style="font-size:13px;color:var(--muted);margin-top:4px;">Your iPhone FlashDrop app pulls them automatically over Wi-Fi</div>
+            <div class="btn-row">
+              <button class="btn-primary" id="pcPickBtn" type="button" style="background:linear-gradient(135deg,#34d399,#10b981);">Choose Files for iPhone</button>
+            </div>
+            <input id="pcFileInput" type="file" multiple class="hidden" />
+          </div>
+          <div id="outgoingList" class="list" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card hidden" id="mobileReceiveCard">
+          <h2>Files from PC <span style="font-size:12px;color:var(--muted);font-weight:400;">Tap to Download</span></h2>
+          <div id="mobileOutgoingList" class="list"></div>
+        </div>
+
+        <div class="card">
+          <h2>Active Incoming Transfers</h2>
+          <div id="activeList" class="list"><div class="empty">No transfers in progress</div></div>
+        </div>
+
+        <div class="card">
+          <h2>Recent Received Files</h2>
+          <div id="recentList" class="list"><div class="empty">Waiting for your first file from iPhone...</div></div>
+        </div>
+      </div>
+
+      <div style="display:grid; gap:16px; align-content:start;">
+        <div class="card" id="pairCard">
+          <h2>Pair iPhone</h2>
+          <div class="qr-wrap">
+            <div class="qr-frame" id="qrBox"></div>
+            <div style="font-size:12px;color:var(--muted);">Scan with iPhone Camera for instant web upload, or scan inside the native FlashDrop iOS app.</div>
+            <div class="addr-list" id="addrList"></div>
+          </div>
+        </div>
+
+        <div class="card hidden" id="folderCard">
+          <h2>PC Save Folder</h2>
+          <div style="font-size:12px;color:var(--muted);">Incoming files from your iPhone are saved immediately here.</div>
+          <div class="folder-bar">
+            <input class="folder-input" id="saveDirInput" type="text" />
+            <button class="btn-secondary btn-sm" id="saveDirBtn" type="button">Set</button>
+            <button class="btn-primary btn-sm" id="openDirBtn" type="button">Open Folder</button>
+          </div>
+          <div id="folderMsg" style="font-size:12px;color:var(--green);margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fmtBytes = (b) => {
+      if (b < 1024) return b + " B";
+      const units = ["KB", "MB", "GB", "TB"];
+      let u = -1, v = b;
+      do { v /= 1024; u++; } while (v >= 1024 && u < units.length - 1);
+      return v.toFixed(v >= 100 ? 0 : 1) + " " + units[u];
+    };
+    const fmtMbps = (bps) => (bps / (1024 * 1024)).toFixed(1) + " MB/s";
+
+    let initializedLocalControls = false;
+    async function pollStatus() {
+      try {
+        const res = await fetch("/api/status", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        $("pcName").textContent = "• " + data.pc_name;
+        $("liveSpeed").textContent = fmtMbps(data.live_speed_bps);
+        $("peakSpeed").textContent = fmtMbps(data.peak_speed_bps);
+        $("filesCount").textContent = data.total_files;
+        $("totalBytes").textContent = fmtBytes(data.total_bytes);
+
+        if (data.is_local_viewer && !initializedLocalControls) {
+          initializedLocalControls = true;
+          $("folderCard").classList.remove("hidden");
+          $("pcSendCard").classList.remove("hidden");
+          $("saveDirInput").value = data.save_dir;
+        }
+        if (!data.is_local_viewer) {
+          if (data.outgoing && data.outgoing.length > 0) {
+            $("mobileReceiveCard").classList.remove("hidden");
+            $("mobileOutgoingList").innerHTML = data.outgoing.map(o =>
+              `<div class="item">
+                <div class="item-top">
+                  <div class="item-name">${escapeHtml(o.file_name)} (${fmtBytes(o.size_bytes)})</div>
+                  <a class="btn btn-primary btn-sm" style="text-decoration:none;" href="/api/outgoing/${encodeURIComponent(o.id)}">Download</a>
+                </div>
+              </div>`
+            ).join("");
+          } else {
+            $("mobileReceiveCard").classList.add("hidden");
+          }
+        } else {
+          if (data.outgoing && data.outgoing.length > 0) {
+            $("outgoingList").innerHTML = data.outgoing.map(o =>
+              `<div class="item">
+                <div class="item-top">
+                  <div class="item-name">Ready for iPhone: ${escapeHtml(o.file_name)}</div>
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <span class="item-meta">${fmtBytes(o.size_bytes)}</span>
+                    <button class="btn-secondary btn-sm" type="button" onclick="removeOutgoing('${escapeHtml(o.id)}')">Cancel</button>
+                  </div>
+                </div>
+              </div>`
+            ).join("");
+          } else {
+            $("outgoingList").innerHTML = "";
+          }
+        }
+        if (!$("qrBox").innerHTML && data.qr_svg) {
+          $("qrBox").innerHTML = data.qr_svg;
+        }
+        if ($("addrList").childElementCount === 0 && data.endpoints) {
+          $("addrList").innerHTML = data.endpoints.map(ep =>
+            `<div class="addr">${escapeHtml(ep)}</div>`
+          ).join("");
+        }
+
+        if (data.active.length === 0) {
+          $("activeList").innerHTML = `<div class="empty">No transfers in progress</div>`;
+        } else {
+          $("activeList").innerHTML = data.active.map(t => {
+            const pct = t.total_bytes > 0 ? Math.min(100, Math.round((t.received_bytes / t.total_bytes) * 100)) : 100;
+            return `<div class="item">
+              <div class="item-top">
+                <div class="item-name">${escapeHtml(t.file_name)}</div>
+                <div class="item-meta">${fmtBytes(t.received_bytes)} / ${fmtBytes(t.total_bytes)} (${pct}%)</div>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>`;
+          }).join("");
+        }
+
+        if (data.recent.length === 0) {
+          $("recentList").innerHTML = `<div class="empty">Waiting for your first file from iPhone...</div>`;
+        } else {
+          $("recentList").innerHTML = data.recent.map(r =>
+            `<div class="item">
+              <div class="item-top">
+                <div class="item-name">${escapeHtml(r.file_name)}</div>
+                <div class="item-meta">${fmtBytes(r.size_bytes)} &bull; ${r.speed_mbps.toFixed(1)} MB/s &bull; ${(r.duration_ms / 1000).toFixed(2)}s</div>
+              </div>
+            </div>`
+          ).join("");
+        }
+      } catch (_) {}
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    // Parallel raw binary upload engine for Safari / Mobile Web Fallback
+    const fileInput = $("fileInput");
+    $("pickAnyBtn").onclick = () => fileInput.click();
+    fileInput.onchange = () => {
+      if (fileInput.files && fileInput.files.length > 0) {
+        enqueueFiles(Array.from(fileInput.files));
+        fileInput.value = "";
+      }
+    };
+
+    const dz = $("dropZone");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("drag"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault(); dz.classList.remove("drag");
+      if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+        enqueueFiles(Array.from(e.dataTransfer.files));
+      }
+    });
+
+    const uploadQueue = [];
+    let activeUploads = 0;
+    const MAX_PARALLEL = 3;
+
+    function enqueueFiles(files) {
+      for (const file of files) {
+        const row = document.createElement("div");
+        row.className = "item";
+        row.innerHTML = `
+          <div class="item-top">
+            <div class="item-name">${escapeHtml(file.name)}</div>
+            <div class="item-meta">Queued (${fmtBytes(file.size)})</div>
+          </div>
+          <div class="bar-track"><div class="bar-fill"></div></div>
+        `;
+        $("clientQueue").prepend(row);
+        uploadQueue.push({ file, row });
+      }
+      pumpUploads();
+    }
+
+    function pumpUploads() {
+      while (activeUploads < MAX_PARALLEL && uploadQueue.length > 0) {
+        const job = uploadQueue.shift();
+        activeUploads++;
+        sendRawBinary(job.file, job.row).finally(() => {
+          activeUploads--;
+          pumpUploads();
+          pollStatus();
+        });
+      }
+    }
+
+    function sendRawBinary(file, row) {
+      return new Promise((resolve) => {
+        const meta = row.querySelector(".item-meta");
+        const fill = row.querySelector(".bar-fill");
+        const xhr = new XMLHttpRequest();
+        const started = performance.now();
+        xhr.open("PUT", "/api/upload", true);
+        xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name || "file"));
+        xhr.setRequestHeader("Content-Type", "application/octet-stream");
+
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && ev.total > 0) {
+            const pct = Math.min(100, Math.round((ev.loaded / ev.total) * 100));
+            const secs = Math.max(0.05, (performance.now() - started) / 1000);
+            const mbps = (ev.loaded / (1024 * 1024) / secs).toFixed(1);
+            fill.style.width = pct + "%";
+            meta.textContent = `${pct}% • ${mbps} MB/s`;
+          }
+        };
+        xhr.onload = () => {
+          const secs = Math.max(0.001, (performance.now() - started) / 1000);
+          if (xhr.status >= 200 && xhr.status < 300) {
+            fill.style.width = "100%";
+            const mbps = (file.size / (1024 * 1024) / secs).toFixed(1);
+            meta.textContent = `Sent • ${fmtBytes(file.size)} • ${mbps} MB/s`;
+            meta.style.color = "var(--green)";
+          } else {
+            meta.textContent = `Failed (${xhr.status})`;
+            meta.style.color = "var(--red)";
+          }
+          resolve();
+        };
+        xhr.onerror = () => {
+          meta.textContent = "Network error";
+          meta.style.color = "var(--red)";
+          resolve();
+        };
+        xhr.send(file);
+      });
+    }
+
+    $("openDirBtn").onclick = async () => {
+      await fetch("/api/open-folder", { method: "POST" });
+    };
+    $("saveDirBtn").onclick = async () => {
+      const val = $("saveDirInput").value.trim();
+      if (!val) return;
+      const res = await fetch("/api/set-folder", {
+        method: "POST",
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+        body: val
+      });
+      $("folderMsg").textContent = res.ok ? "Save folder updated." : "Could not set folder.";
+      $("folderMsg").style.color = res.ok ? "var(--green)" : "var(--red)";
+      pollStatus();
+    };
+
+    const pcFileInput = $("pcFileInput");
+    $("pcPickBtn").onclick = () => pcFileInput.click();
+    pcFileInput.onchange = () => {
+      if (pcFileInput.files && pcFileInput.files.length > 0) {
+        stagePcOutgoing(Array.from(pcFileInput.files));
+        pcFileInput.value = "";
+      }
+    };
+    const pcDz = $("pcDropZone");
+    pcDz.addEventListener("dragover", (e) => { e.preventDefault(); pcDz.classList.add("drag"); });
+    pcDz.addEventListener("dragleave", () => pcDz.classList.remove("drag"));
+    pcDz.addEventListener("drop", (e) => {
+      e.preventDefault(); pcDz.classList.remove("drag");
+      if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+        stagePcOutgoing(Array.from(e.dataTransfer.files));
+      }
+    });
+
+    async function stagePcOutgoing(files) {
+      for (const file of files) {
+        await fetch("/api/outgoing/stage", {
+          method: "PUT",
+          headers: {
+            "X-File-Name": encodeURIComponent(file.name || "file"),
+            "Content-Type": "application/octet-stream"
+          },
+          body: file
+        });
+      }
+      pollStatus();
+    }
+
+    async function removeOutgoing(id) {
+      await fetch("/api/outgoing/" + encodeURIComponent(id), { method: "DELETE" });
+      pollStatus();
+    }
+
+    pollStatus();
+    setInterval(pollStatus, 450);
+  </script>
+</body>
+</html>
