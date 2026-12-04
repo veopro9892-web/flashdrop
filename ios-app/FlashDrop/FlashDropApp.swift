@@ -12,10 +12,14 @@ struct FlashDropApp: App {
                 .onAppear {
                     coordinator.start()
                 }
+                .onOpenURL { url in
+                    coordinator.handleDeepLink(url)
+                }
                 .onChange(of: scenePhase) { newPhase in
                     if newPhase == .active {
                         coordinator.discovery.refresh()
-                        Task { await coordinator.checkPCOutboxNow() }
+                        coordinator.syncDynamicIslandIfIdle()
+                        Task { await coordinator.checkPCOutboxNow(manual: false) }
                     }
                 }
         }

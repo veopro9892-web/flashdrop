@@ -47,7 +47,7 @@ struct ContentView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         discovery.refresh()
-                        Task { await coordinator.checkPCOutboxNow() }
+                        Task { await coordinator.checkPCOutboxNow(manual: true) }
                     } label: {
                         Image(systemName: "arrow.clockwise")
                             .foregroundStyle(.white)
@@ -72,7 +72,7 @@ struct ContentView: View {
                 }
             }
             .alert("Pair PC by IP", isPresented: $showManualConnect) {
-                TextField("e.g. 192.168.1.42", text: $manualHostInput)
+                TextField("e.g. 192.168.0.102", text: $manualHostInput)
                     .keyboardType(.decimalPad)
                 Button("Connect") {
                     let ip = manualHostInput
@@ -95,6 +95,16 @@ struct ContentView: View {
             } message: {
                 Text(coordinator.lastErrorMessage ?? "")
             }
+            .onChange(of: coordinator.pendingPickerRoute) { route in
+                guard let route else { return }
+                coordinator.pendingPickerRoute = nil
+                switch route {
+                case .photos:
+                    showPhotoPicker = true
+                case .files:
+                    showDocumentPicker = true
+                }
+            }
         }
         .preferredColorScheme(.dark)
     }
@@ -112,7 +122,7 @@ struct ContentView: View {
                         Text(pc.name)
                             .font(.headline)
                             .foregroundStyle(.white)
-                        Text("\(pc.host):\(pc.tcpPort) • \(pc.source.rawValue)")
+                        Text("\(pc.host):\(String(pc.tcpPort)) • \(pc.source.rawValue)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
@@ -152,7 +162,7 @@ struct ContentView: View {
                             Button {
                                 discovery.select(pc)
                             } label: {
-                                Text(pc.name)
+                                Text("\(pc.name) (\(pc.host))")
                                     .font(.caption.weight(.semibold))
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
@@ -227,29 +237,29 @@ struct ContentView: View {
 
     private var togglesBar: some View {
         VStack(spacing: 10) {
-            HStack {
-                Toggle(isOn: $coordinator.autoSendOnPick) {
-                    Label("Auto-Send on Pick", systemImage: "bolt.fill")
-                        .font(.subheadline.weight(.medium))
-                }
-                .tint(.cyan)
+            Toggle(isOn: $coordinator.pinToDynamicIsland) {
+                Label("Dynamic Island Notch", systemImage: "capsule.tophalf.filled")
+                    .font(.subheadline.weight(.medium))
             }
+            .tint(.cyan)
             Divider().background(Color.white.opacity(0.08))
-            HStack {
-                Toggle(isOn: $coordinator.autoReceiveFromPC) {
-                    Label("Auto-Receive from PC", systemImage: "arrow.down.circle.fill")
-                        .font(.subheadline.weight(.medium))
-                }
-                .tint(.mint)
+            Toggle(isOn: $coordinator.autoSendOnPick) {
+                Label("Auto-Send on Pick", systemImage: "bolt.fill")
+                    .font(.subheadline.weight(.medium))
             }
+            .tint(.cyan)
             Divider().background(Color.white.opacity(0.08))
-            HStack {
-                Toggle(isOn: $coordinator.autoSaveMediaToPhotos) {
-                    Label("Auto-Save Received Photos/Videos", systemImage: "photo.badge.arrow.down")
-                        .font(.subheadline.weight(.medium))
-                }
-                .tint(.mint)
+            Toggle(isOn: $coordinator.autoReceiveFromPC) {
+                Label("Auto-Receive from PC", systemImage: "arrow.down.circle.fill")
+                    .font(.subheadline.weight(.medium))
             }
+            .tint(.mint)
+            Divider().background(Color.white.opacity(0.08))
+            Toggle(isOn: $coordinator.autoSaveMediaToPhotos) {
+                Label("Auto-Save Received Photos/Videos", systemImage: "photo.badge.arrow.down")
+                    .font(.subheadline.weight(.medium))
+            }
+            .tint(.mint)
 
             let queuedCount = coordinator.sendQueue.filter { $0.status == .queued }.count
             if queuedCount > 0 && !coordinator.isSending {
@@ -310,15 +320,20 @@ struct ContentView: View {
                     .font(.headline)
                     .foregroundStyle(.white)
                 Spacer()
-                Button("Check PC") {
-                    Task { await coordinator.checkPCOutboxNow() }
+                if coordinator.isCheckingPC {
+                    ProgressView()
+                        .tint(.mint)
+                } else {
+                    Button("Check PC") {
+                        Task { await coordinator.checkPCOutboxNow(manual: true) }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.mint)
                 }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.mint)
             }
 
             if coordinator.receivedItems.isEmpty {
-                Text("Drop files on your PC's FlashDrop dashboard to send them straight to this iPhone.")
+                Text(coordinator.pcOutboxStatus)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(14)

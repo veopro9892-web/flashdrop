@@ -22,7 +22,15 @@ jobs:
           sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
 
-      - name: Build unsigned Release app
+      - name: Generate Xcode project with XcodeGen
+        working-directory: ios-app
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen generate
+
+      - name: Build unsigned Release app (with Dynamic Island extension)
         working-directory: ios-app
         run: |
           xcodebuild clean build \
@@ -41,6 +49,7 @@ jobs:
           rm -rf Payload FlashDrop.ipa
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/FlashDrop.app Payload/FlashDrop.app
+          ls -la Payload/FlashDrop.app/PlugIns
           zip -qry FlashDrop.ipa Payload
           ls -lh FlashDrop.ipa
 

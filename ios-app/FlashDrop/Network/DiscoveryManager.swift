@@ -14,15 +14,11 @@ final class DiscoveryManager: ObservableObject {
     private let savedPCKey = "flashdrop.savedPC.v1"
 
     func start() {
-        loadAndPingSavedPC()
-        startBonjourBrowser()
-        Task {
-            await scanLANSubnet()
-        }
+        refresh()
     }
 
     func refresh() {
-        loadAndPingSavedPC()
+        verifyCurrentAndSavedPCs()
         browser?.cancel()
         startBonjourBrowser()
         Task {
@@ -43,6 +39,19 @@ final class DiscoveryManager: ObservableObject {
         statusNote = "Connected to \(pc.name)"
     }
 
+    func markUnreachable(_ pc: DiscoveredPC) {
+        discoveredPCs.removeAll { $0.id == pc.id }
+        if selectedPC?.id == pc.id {
+            selectedPC = discoveredPCs.first
+            if let fallback = selectedPC {
+                statusNote = "Switched to \(fallback.name) (\(fallback.host))"
+            } else {
+                statusNote = "\(pc.host) unreachable — scanning Wi-Fi..."
+                refresh()
+            }
+        }
+    }
+
     func pairFromScannedString(_ raw: String) async -> Bool {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         var host: String?
@@ -58,7 +67,6 @@ final class DiscoveryManager: ObservableObject {
                 tcpPort = UInt16(port)
             }
         } else {
-            // Allow bare "192.168.1.42" or "192.168.1.42:47891"
             let parts = trimmed.split(separator: ":")
             if let first = parts.first {
                 host = String(first)
@@ -84,19 +92,36 @@ final class DiscoveryManager: ObservableObject {
         }
     }
 
-    private func loadAndPingSavedPC() {
-        guard let data = UserDefaults.standard.data(forKey: savedPCKey),
-              let saved = try? JSONDecoder().decode(DiscoveredPC.self, from: data) else {
-            return
+    private func verifyCurrentAndSavedPCs() {
+        var candidatesToCheck: [DiscoveredPC] = discoveredPCs
+        if let current = selectedPC, !candidatesToCheck.contains(where: { $0.id == current.id }) {
+            candidatesToCheck.insert(current, at: 0)
         }
-        Task {
-            if let live = try? await FlashStreamClient.ping(
-                host: saved.host,
-                port: saved.tcpPort,
-                source: .saved,
-                timeout: 0.7
-            ) {
-                select(live)
+        if let data = UserDefaults.standard.data(forKey: savedPCKey),
+           let saved = try? JSONDecoder().decode(DiscoveredPC.self, from: data),
+           !candidatesToCheck.contains(where: { $0.id == saved.id }) {
+            candidatesToCheck.append(saved)
+        }
+
+        for candidate in candidatesToCheck {
+            Task {
+                do {
+                    let live = try await FlashStreamClient.ping(
+                        host: candidate.host,
+                        port: candidate.tcpPort,
+                        source: candidate.source == .saved ? .saved : candidate.source,
+                        timeout: 0.8
+                    )
+                    self.registerDiscovered(live)
+                } catch {
+                    self.discoveredPCs.removeAll { $0.id == candidate.id }
+                    if self.selectedPC?.id == candidate.id {
+                        self.selectedPC = self.discoveredPCs.first
+                        if self.selectedPC == nil {
+                            self.statusNote = "Saved IP unreachable — scanning Wi-Fi..."
+                        }
+                    }
+                }
             }
         }
     }
@@ -146,7 +171,6 @@ final class DiscoveryManager: ObservableObject {
 
         let candidates = (1...254).filter { $0 != selfLast }.map { "\(prefix).\($0)" }
 
-        // Probe /24 in fast parallel batches of 32 non-blocking TCP pings
         for batchStart in stride(from: 0, to: candidates.count, by: 32) {
             let batchEnd = min(batchStart + 32, candidates.count)
             let slice = Array(candidates[batchStart..<batchEnd])
@@ -170,15 +194,17 @@ final class DiscoveryManager: ObservableObject {
         }
 
         if selectedPC == nil {
-            statusNote = "No PC found yet. Start FlashDrop on PC or scan QR."
+            statusNote = "No PC found on \(prefix).x. Check PC receiver or scan QR."
         }
     }
 
     private func registerDiscovered(_ pc: DiscoveredPC) {
         if !discoveredPCs.contains(where: { $0.id == pc.id }) {
             discoveredPCs.append(pc)
+        } else {
+            discoveredPCs = discoveredPCs.map { $0.id == pc.id ? pc : $0 }
         }
-        if selectedPC == nil {
+        if selectedPC == nil || selectedPC?.id == pc.id {
             select(pc)
         }
     }

@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Photos
 import SwiftUI
@@ -7,6 +8,11 @@ enum ReceiveStatus: Equatable {
     case downloading(progress: Double, mbps: Double)
     case saved
     case failed(String)
+}
+
+enum DeepLinkPickerRoute: Equatable {
+    case photos
+    case files
 }
 
 @MainActor
@@ -49,24 +55,32 @@ final class ReceivedItem: ObservableObject, Identifiable {
 @MainActor
 final class TransferCoordinator: ObservableObject {
     let discovery = DiscoveryManager()
+    let liveActivity = LiveActivityManager()
 
     @Published var sendQueue: [TransferItem] = []
     @Published var receivedItems: [ReceivedItem] = []
 
     @Published var isSending = false
     @Published var isReceiving = false
+    @Published var isCheckingPC = false
+    @Published var pcOutboxStatus = "Drop files on your PC's FlashDrop dashboard to send them straight to this iPhone."
     @Published var liveMbps: Double = 0
     @Published var lastErrorMessage: String?
+    @Published var pendingPickerRoute: DeepLinkPickerRoute?
 
     @Published var autoSendOnPick = true
     @Published var autoReceiveFromPC = true
     @Published var autoSaveMediaToPhotos = false
-
-    // Notch / Live Activity integration hooks (ready for ActivityKit extension)
-    @Published var activeHeadline: String = ""
-    @Published var activeOverallProgress: Double = 0
+    @Published var pinToDynamicIsland = true {
+        didSet {
+            if !isSending && !isReceiving {
+                liveActivity.syncPinned(pcName: discovery.selectedPC?.name, enabled: pinToDynamicIsland)
+            }
+        }
+    }
 
     private var monitorTask: Task<Void, Never>?
+    private var pcObserver: AnyCancellable?
     private var activePullIds: Set<String> = []
     private var completedPullIds: Set<String> = []
     private var isSendLoopScheduled = false
@@ -78,8 +92,31 @@ final class TransferCoordinator: ObservableObject {
 
     func start() {
         try? FileManager.default.createDirectory(at: receivedDirectory, withIntermediateDirectories: true)
+        pcObserver = discovery.$selectedPC.sink { [weak self] pc in
+            guard let self else { return }
+            if !self.isSending && !self.isReceiving {
+                self.liveActivity.syncPinned(pcName: pc?.name, enabled: self.pinToDynamicIsland)
+            }
+        }
         discovery.start()
         startReceiveMonitor()
+    }
+
+    func handleDeepLink(_ url: URL) {
+        guard url.scheme == "flashdrop" else { return }
+        switch url.host {
+        case "pick-photos":
+            pendingPickerRoute = .photos
+        case "pick-files":
+            pendingPickerRoute = .files
+        default:
+            break
+        }
+    }
+
+    func syncDynamicIslandIfIdle() {
+        guard !isSending && !isReceiving else { return }
+        liveActivity.syncPinned(pcName: discovery.selectedPC?.name, enabled: pinToDynamicIsland)
     }
 
     func enqueueOutgoing(_ item: TransferItem) {
@@ -107,15 +144,37 @@ final class TransferCoordinator: ObservableObject {
         scheduleSendIfNeeded()
     }
 
-    func checkPCOutboxNow() async {
-        guard let pc = discovery.selectedPC else { return }
+    func checkPCOutboxNow(manual: Bool = false) async {
+        guard let pc = discovery.selectedPC else {
+            if manual {
+                pcOutboxStatus = "No PC connected on Wi-Fi yet. Tap Refresh or Scan QR."
+            }
+            return
+        }
+        if manual {
+            isCheckingPC = true
+            pcOutboxStatus = "Checking \(pc.name) (\(pc.host))..."
+        }
+        defer {
+            if manual { isCheckingPC = false }
+        }
+
         do {
             let remoteList = try await FlashStreamClient.listOutgoing(on: pc)
+            var newlyFound = 0
             for remote in remoteList {
                 guard !completedPullIds.contains(remote.id) else { continue }
                 if !receivedItems.contains(where: { $0.id == remote.id }) {
                     let rec = ReceivedItem(remoteItem: remote)
                     receivedItems.insert(rec, at: 0)
+                    newlyFound += 1
+                }
+            }
+            if manual {
+                if remoteList.isEmpty {
+                    pcOutboxStatus = "Checked \(pc.name) — no files queued on PC."
+                } else {
+                    pcOutboxStatus = "Found \(remoteList.count) file(s) from \(pc.name) (\(newlyFound) new)."
                 }
             }
             if autoReceiveFromPC {
@@ -124,7 +183,10 @@ final class TransferCoordinator: ObservableObject {
                 }
             }
         } catch {
-            // Transient poll misses while PC sleeps/offline are ignored silently
+            if manual {
+                pcOutboxStatus = "Could not reach \(pc.name) at \(pc.host): \(error.localizedDescription)"
+                discovery.markUnreachable(pc)
+            }
         }
     }
 
@@ -133,13 +195,24 @@ final class TransferCoordinator: ObservableObject {
         guard !activePullIds.contains(item.id) else { return }
         activePullIds.insert(item.id)
         isReceiving = true
-        activeHeadline = "Receiving \(item.fileName)"
+
+        liveActivity.updateTransfer(
+            direction: .receiving,
+            headline: item.fileName,
+            pcName: pc.name,
+            progress: 0,
+            speedMbps: 0,
+            completedCount: 0,
+            totalCount: 1,
+            detailText: item.formattedSize,
+            force: true
+        )
+
         defer {
             activePullIds.remove(item.id)
             isReceiving = !activePullIds.isEmpty
             if !isReceiving && !isSending {
                 liveMbps = 0
-                activeHeadline = ""
             }
         }
 
@@ -150,21 +223,55 @@ final class TransferCoordinator: ObservableObject {
                 from: pc,
                 into: receivedDirectory
             ) { [weak self, weak item] receivedBytes, mbps in
-                guard let item else { return }
-                let pct = item.fileSize > 0 ? Double(receivedBytes) / Double(item.fileSize) : 1.0
-                item.status = .downloading(progress: min(1.0, pct), mbps: mbps)
-                self?.liveMbps = mbps
-                self?.activeOverallProgress = min(1.0, pct)
+                guard let self, let item else { return }
+                let pct = item.fileSize > 0 ? min(1.0, Double(receivedBytes) / Double(item.fileSize)) : 1.0
+                item.status = .downloading(progress: pct, mbps: mbps)
+                self.liveMbps = mbps
+                self.liveActivity.updateTransfer(
+                    direction: .receiving,
+                    headline: item.fileName,
+                    pcName: pc.name,
+                    progress: pct,
+                    speedMbps: mbps,
+                    completedCount: 0,
+                    totalCount: 1,
+                    detailText: item.formattedSize
+                )
             }
             item.localURL = finalURL
             item.status = .saved
             completedPullIds.insert(item.id)
+            pcOutboxStatus = "Received \(item.fileName)"
             UINotificationFeedbackGenerator().notificationOccurred(.success)
+            liveActivity.updateTransfer(
+                direction: .done,
+                headline: "Received \(item.fileName)",
+                pcName: pc.name,
+                progress: 1.0,
+                speedMbps: liveMbps,
+                completedCount: 1,
+                totalCount: 1,
+                detailText: "Saved to FlashDrop",
+                force: true
+            )
+            liveActivity.schedulePostTransferCleanup(pcName: pc.name, pinEnabled: pinToDynamicIsland)
             if autoSaveMediaToPhotos && item.isMediaFile {
                 await saveToPhotoLibrary(item)
             }
         } catch {
             item.status = .failed(error.localizedDescription)
+            liveActivity.updateTransfer(
+                direction: .error,
+                headline: "Receive failed",
+                pcName: pc.name,
+                progress: 0,
+                speedMbps: 0,
+                completedCount: 0,
+                totalCount: 1,
+                detailText: error.localizedDescription,
+                force: true
+            )
+            liveActivity.schedulePostTransferCleanup(pcName: pc.name, pinEnabled: pinToDynamicIsland)
         }
     }
 
@@ -198,11 +305,9 @@ final class TransferCoordinator: ObservableObject {
             defer {
                 self.isSendLoopScheduled = false
                 self.isSending = false
-                self.activeHeadline = ""
-                self.activeOverallProgress = 0
+                self.liveMbps = 0
             }
 
-            // Small batching window so multi-file PHPicker callbacks settle before dispatching
             try? await Task.sleep(nanoseconds: 80_000_000)
 
             while true {
@@ -217,16 +322,84 @@ final class TransferCoordinator: ObservableObject {
                 if batch.isEmpty { break }
 
                 self.isSending = true
-                self.activeHeadline = batch.count == 1 ? "Sending \(batch[0].fileName)" : "Sending \(batch.count) files"
+                let totalBytes = batch.reduce(UInt64(0)) { $0 + $1.fileSize }
+                let headline = batch.count == 1 ? batch[0].fileName : "Sending \(batch.count) files"
+
+                self.liveActivity.updateTransfer(
+                    direction: .sending,
+                    headline: headline,
+                    pcName: pc.name,
+                    progress: 0,
+                    speedMbps: 0,
+                    completedCount: 0,
+                    totalCount: batch.count,
+                    detailText: ByteCountFormatter.string(fromByteCount: Int64(totalBytes), countStyle: .file),
+                    force: true
+                )
 
                 await FlashStreamClient.sendBatch(items: batch, to: pc) { [weak self] mbps in
                     guard let self else { return }
                     self.liveMbps = mbps
-                    let total = batch.reduce(UInt64(0)) { $0 + $1.fileSize }
-                    let sent = batch.reduce(UInt64(0)) { $0 + $1.bytesSent }
-                    self.activeOverallProgress = total > 0 ? min(1.0, Double(sent) / Double(total)) : 1.0
+                    let sentBytes = batch.reduce(UInt64(0)) { $0 + $1.bytesSent }
+                    let completed = batch.filter { $0.status.isFinished }.count
+                    let activeName = batch.first(where: { $0.status.isActive })?.fileName ?? headline
+                    let pct = totalBytes > 0 ? min(1.0, Double(sentBytes) / Double(totalBytes)) : 1.0
+
+                    self.liveActivity.updateTransfer(
+                        direction: .sending,
+                        headline: activeName,
+                        pcName: pc.name,
+                        progress: pct,
+                        speedMbps: mbps,
+                        completedCount: completed,
+                        totalCount: batch.count
+                    )
                 }
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+
+                let failedItems = batch.filter {
+                    if case .failed = $0.status { return true }
+                    return false
+                }
+                if failedItems.isEmpty {
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    self.liveActivity.updateTransfer(
+                        direction: .done,
+                        headline: batch.count == 1 ? "Sent \(batch[0].fileName)" : "Sent \(batch.count) files",
+                        pcName: pc.name,
+                        progress: 1.0,
+                        speedMbps: self.liveMbps,
+                        completedCount: batch.count,
+                        totalCount: batch.count,
+                        detailText: "Saved on \(pc.name)",
+                        force: true
+                    )
+                } else {
+                    self.liveActivity.updateTransfer(
+                        direction: .error,
+                        headline: "Transfer failed",
+                        pcName: pc.name,
+                        progress: 0,
+                        speedMbps: 0,
+                        completedCount: batch.count - failedItems.count,
+                        totalCount: batch.count,
+                        detailText: "Check Wi-Fi connection to \(pc.name)",
+                        force: true
+                    )
+                    let hadTimeoutOrRefused = failedItems.contains {
+                        if case .failed(let msg) = $0.status {
+                            return msg.localizedCaseInsensitiveContains("timed out")
+                                || msg.localizedCaseInsensitiveContains("refused")
+                        }
+                        return false
+                    }
+                    if hadTimeoutOrRefused {
+                        self.discovery.markUnreachable(pc)
+                    }
+                }
+                self.liveActivity.schedulePostTransferCleanup(
+                    pcName: self.discovery.selectedPC?.name ?? pc.name,
+                    pinEnabled: self.pinToDynamicIsland
+                )
             }
         }
     }
@@ -235,7 +408,7 @@ final class TransferCoordinator: ObservableObject {
         monitorTask?.cancel()
         monitorTask = Task {
             while !Task.isCancelled {
-                await checkPCOutboxNow()
+                await checkPCOutboxNow(manual: false)
                 try? await Task.sleep(nanoseconds: 1_200_000_000)
             }
         }
